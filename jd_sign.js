@@ -1,0 +1,120 @@
+const axios = require('axios')
+// const url = "http://192.168.0.200/login/is"
+// fetch(url).then(response => {
+//   response.text().then(text => {console.log(text)})
+//   return response.json()
+// }).then(json => {console.log(json)})
+// console.log(axios.VERSION)
+// axios(url).then(res => {
+//   console.log(res.data)
+// })
+/**
+ * 延迟时间
+ * @param readDelay '2000' 固定延迟2秒  '2000-5000' 随机延迟2-5秒
+ * @param ini
+ * @returns {number}
+ * @constructor
+ */
+function wait(readDelay, ini = false) {
+  if (!readDelay || readDelay === '0') return 0;
+  if (typeof (readDelay) == 'string') {
+    readDelay = readDelay.replace(/["＂'＇]/g, ''); //prevent novice
+    if (readDelay.indexOf('-') === -1) return parseInt(readDelay) || 0;
+    const raw = readDelay.split("-").map(Number);
+    const plan = parseInt(Math.random() * (raw[1] - raw[0] + 1) + raw[0], 10);
+    if (ini) console.log(`\n初始化随机延迟: 最小${raw[0] / 1000}秒, 最大${raw[1] / 1000}秒`);
+    // else console.log(`\n预计等待: ${(plan / 1000).toFixed(2)}秒`);
+    return plan;
+  } else if (typeof (readDelay) == 'number') {
+    return readDelay > 0 ? readDelay : 0;
+  } else return 0;
+}
+
+// console.log(wait('2000-5000'))
+
+const api = axios.create({
+  withCredentials: true
+})
+// cookie pt_key=xxx;pt_pin=yyy;
+function jdSign(ms){
+  return new Promise(resolve => {
+    setTimeout(()=>{
+      const jdSignOpts = {
+        url: 'https://api.m.jd.com/client.action',
+        headers: {
+          Cookie: 'pt_key=xxx;pt_pin=yyy;'
+        },
+        body: 'functionId=signBeanIndex&appid=ld'
+      }
+      api.post(jdSignOpts.url).then(res => {
+        const data = res.data
+        console.log(data)
+
+      })
+    }, ms);
+  })
+}
+jdSign(0).then(res => console.log(res))
+
+function JingDongBean(s) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const JDBUrl = {
+        url: 'https://api.m.jd.com/client.action',
+        headers: {
+          Cookie: KEY
+        },
+        body: 'functionId=signBeanIndex&appid=ld'
+      };
+      $nobyda.post(JDBUrl, function(error, response, data) {
+        try {
+          if (error) {
+            throw new Error(error)
+          } else {
+            const cc = JSON.parse(data)
+            const Details = LogDetails ? "response:\n" + data : '';
+            if (cc.code == 3) {
+              console.log("\n" + "京东商城-京豆Cookie失效 " + Details)
+              merge.JDBean.notify = "京东商城-京豆: 失败, 原因: Cookie失效‼️"
+              merge.JDBean.fail = 1
+            } else if (data.match(/跳转至拼图/)) {
+              merge.JDBean.notify = "京东商城-京豆: 失败, 需要拼图验证 ⚠️"
+              merge.JDBean.fail = 1
+            } else if (data.match(/\"status\":\"?1\"?/)) {
+              console.log("\n" + "京东商城-京豆签到成功 " + Details)
+              if (data.match(/dailyAward/)) {
+                merge.JDBean.notify = "京东商城-京豆: 成功, 明细: " + cc.data.dailyAward.beanAward.beanCount + "京豆 🐶"
+                merge.JDBean.bean = cc.data.dailyAward.beanAward.beanCount
+              } else if (data.match(/continuityAward/)) {
+                merge.JDBean.notify = "京东商城-京豆: 成功, 明细: " + cc.data.continuityAward.beanAward.beanCount + "京豆 🐶"
+                merge.JDBean.bean = cc.data.continuityAward.beanAward.beanCount
+              } else if (data.match(/新人签到/)) {
+                const quantity = data.match(/beanCount\":\"(\d+)\".+今天/)
+                merge.JDBean.bean = quantity ? quantity[1] : 0
+                merge.JDBean.notify = "京东商城-京豆: 成功, 明细: " + (quantity ? quantity[1] : "无") + "京豆 🐶"
+              } else {
+                merge.JDBean.notify = "京东商城-京豆: 成功, 明细: 无京豆 🐶"
+              }
+              merge.JDBean.success = 1
+            } else {
+              merge.JDBean.fail = 1
+              console.log("\n" + "京东商城-京豆签到失败 " + Details)
+              if (data.match(/(已签到|新人签到)/)) {
+                merge.JDBean.notify = "京东商城-京豆: 失败, 原因: 已签过 ⚠️"
+              } else if (data.match(/人数较多|S101/)) {
+                merge.JDBean.notify = "京东商城-京豆: 失败, 签到人数较多 ⚠️"
+              } else {
+                merge.JDBean.notify = "京东商城-京豆: 失败, 原因: 未知 ⚠️"
+              }
+            }
+          }
+        } catch (eor) {
+          $nobyda.AnError("京东商城-京豆", "JDBean", eor, response, data)
+        } finally {
+          resolve()
+        }
+      })
+    }, s)
+    if (out) setTimeout(resolve, out + s)
+  });
+}
