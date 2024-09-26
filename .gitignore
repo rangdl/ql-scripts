@@ -1,7 +1,19 @@
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudiocode,node
 # Edit at https://www.toptal.com/developers/gitignore?templates=visualstudiocode,node
+
+### IntelliJ IDEA ###
 .idea
+*.iws
+*.iml
+*.ipr
+**/out/
+**/target/
+**/logs/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**
+!**/src/test/**
+
 ### Node ###
 # Logs
 logs

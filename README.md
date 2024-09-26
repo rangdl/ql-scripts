@@ -6,8 +6,6 @@
 
 - [x] 阿里云盘签到
 - [x] 青龙面板支持
-- [ ] 本地运行
-- [ ] ~~github action 支持~~
 
 ### Use 使用
 
@@ -43,7 +41,7 @@
 
 ```shell
 # 命令/脚本
-ql repo https://github.com/mrabit/aliyundriveDailyCheck.git "autoSignin" "" "qlApi"
+ql repo https://github.com/mrabit/aliyundriveDailyCheck.git "autoSignin|jd" "" "qlApi"
 ```
 
 ##### 新版本:
@@ -59,11 +57,4 @@ ql repo https://github.com/mrabit/aliyundriveDailyCheck.git "autoSignin" "" "qlA
 ### 申明
 
 - 本项目仅做学习交流, 禁止用于各种非法途径
-- 项目中的所有内容均源于互联网, 仅限于小范围内学习参考, 如有侵权请第一时间联系 [本项目作者](https://github.com/mrabit) 进行删除
-
-### 鸣谢
-
-#### 特别感谢以下作者及所开发的程序，本项目参考过以下几位开发者代码及思想。
-
-- @Anonym-w: [Anonym-w/autoSigninAliyun](https://github.com/Anonym-w/autoSigninAliyun)
-- @ImYrS: [ImYrS/aliyun-auto-signin](https://github.com/ImYrS/aliyun-auto-signin)
+- 项目中的所有内容均源于互联网, 仅限于小范围内学习参考, 如有侵权请第一时间联系 [本项目作者](https://github.com/rangdl) 进行删除
