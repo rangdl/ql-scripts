@@ -31,9 +31,13 @@ function wait(readDelay, ini = false) {
 }
 
 // console.log(wait('2000-5000'))
-
+// 我的手机
+const userAgent = 'jdapp;iPhone;13.1.6;;;M/5.0;appBuild/169436;jdSupportDarkMode/0;ef/1;ep/{"ciphertype":5,"cipher":{"ud":"D2Y0CzU5YWHsZJY5DtczDQGyYtc0YtDrCJY2CzY0EWS4ZWPvDwU2Dm==","sv":"CJUkCy4n","iad":""},"ts":1727343123,"hdid":"JM9F1ywUPwflvMIpYPok0tt5k9kW4ArJEU3lfLhxBqw=","version":"1.0.3","appname":"com.360buy.jdmobile","ridx":-1};Mozilla/5.0 (iPhone; CPU iPhone OS 15_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148;supportJDSHWK/1;'
 const api = axios.create({
-  withCredentials: true
+  withCredentials: true,
+  headers:{
+      'User-Agent': userAgent
+  }
 })
 // cookie pt_key=xxx;pt_pin=yyy;
 function jdSign(ms){
@@ -44,12 +48,11 @@ function jdSign(ms){
         headers: {
           Cookie: 'pt_key=xxx;pt_pin=yyy;'
         },
-        body: 'functionId=signBeanIndex&appid=ld'
+        body: 'functionId=findBeanSceneNew&appid=signed_wh5_ihub'
       }
-      api.post(jdSignOpts.url).then(res => {
+      api.post(jdSignOpts.url, jdSignOpts.body).then(res => {
         const data = res.data
         console.log(data)
-
       })
     }, ms);
   })
