@@ -1,4 +1,4 @@
-const axios = require('axios')
+const { instance } = require('../utils.js')
 // const url = "http://192.168.0.200/login/is"
 // fetch(url).then(response => {
 //   response.text().then(text => {console.log(text)})
@@ -32,26 +32,8 @@ function wait(readDelay, ini = false) {
 
 // console.log(wait('2000-5000'))
 // 我的手机
-const userAgent = 'jdapp;iPhone;13.1.6;;;M/5.0;appBuild/169436;jdSupportDarkMode/0;ef/1;ep/{"ciphertype":5,"cipher":{"ud":"D2Y0CzU5YWHsZJY5DtczDQGyYtc0YtDrCJY2CzY0EWS4ZWPvDwU2Dm==","sv":"CJUkCy4n","iad":""},"ts":1727343123,"hdid":"JM9F1ywUPwflvMIpYPok0tt5k9kW4ArJEU3lfLhxBqw=","version":"1.0.3","appname":"com.360buy.jdmobile","ridx":-1};Mozilla/5.0 (iPhone; CPU iPhone OS 15_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148;supportJDSHWK/1;'
-const api = axios.create({
-  withCredentials: true,
-  headers:{
-      'User-Agent': userAgent
-  }
-})
-
-// 添加响应拦截器
-instance.interceptors.response.use(
-  function(response) {
-    // 对响应数据做点什么
-    return response;
-  },
-  function(error) {
-    // 对响应错误做点什么
-    console.error(error.message)
-    return Promise.reject(error);
-  }
-);
+// const userAgent = 'jdapp;iPhone;13.1.6;;;M/5.0;appBuild/169436;jdSupportDarkMode/0;ef/1;ep/{"ciphertype":5,"cipher":{"ud":"D2Y0CzU5YWHsZJY5DtczDQGyYtc0YtDrCJY2CzY0EWS4ZWPvDwU2Dm==","sv":"CJUkCy4n","iad":""},"ts":1727343123,"hdid":"JM9F1ywUPwflvMIpYPok0tt5k9kW4ArJEU3lfLhxBqw=","version":"1.0.3","appname":"com.360buy.jdmobile","ridx":-1};Mozilla/5.0 (iPhone; CPU iPhone OS 15_3_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148;supportJDSHWK/1;'
+const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36'
 
 // cookie pt_key=xxx;pt_pin=yyy;
 function jdSign(ms){
@@ -60,11 +42,12 @@ function jdSign(ms){
       const jdSignOpts = {
         url: 'https://api.m.jd.com/client.action',
         headers: {
-          Cookie: 'pt_key=xxx;pt_pin=yyy;'
+          'User-Agent': userAgent,
+          Cookie: 'pt_pin=18713589937_p;pt_key=app_openAAJm9On6ADAtlTnx57yGZic6-dsOG6hFRuyhAgHK8ZBYMJkgn_Bubx-dua3hVvK-UXMf5Qc0KN0;'
         },
-        body: 'functionId=findBeanSceneNew&appid=signed_wh5_ihub'
+        body: 'functionId=signBeanAct&appid=signed_wh5_ihub'
       }
-      instance.post(jdSignOpts.url, jdSignOpts.body).then(response => {
+      instance.post(jdSignOpts.url, jdSignOpts.body, {headers: jdSignOpts.headers}).then(response => {
         const res = response.data, dataText = JSON.stringify(res);
         console.log(res)
 
@@ -98,6 +81,7 @@ function jdSign(ms){
     }, ms);
   })
 }
+
 jdSign(0).then(res => console.log(res))
 
 function JingDongBean(s) {
