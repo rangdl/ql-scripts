@@ -42,8 +42,9 @@ function jdSign(ms){
       const jdSignOpts = {
         url: 'https://api.m.jd.com/client.action',
         headers: {
+          Origin: 'https://pro.m.jd.com',
           'User-Agent': userAgent,
-          Cookie: 'pt_pin=18713589937_p;pt_key=app_openAAJm9On6ADAtlTnx57yGZic6-dsOG6hFRuyhAgHK8ZBYMJkgn_Bubx-dua3hVvK-UXMf5Qc0KN0;'
+          Cookie: 'pt_pin=18713589937_p;pt_key=AAJm9hd_ADBIB8-7mWE72BvIsFh3nvH_wdtnYBXFo2mnOpxff_zciEE0h4srP_bn5GxEr9sSyjY;'
         },
         body: 'functionId=signBeanAct&appid=signed_wh5_ihub'
       }
