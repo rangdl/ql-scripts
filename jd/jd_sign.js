@@ -39,6 +39,20 @@ const api = axios.create({
       'User-Agent': userAgent
   }
 })
+
+// 添加响应拦截器
+instance.interceptors.response.use(
+  function(response) {
+    // 对响应数据做点什么
+    return response;
+  },
+  function(error) {
+    // 对响应错误做点什么
+    console.error(error.message)
+    return Promise.reject(error);
+  }
+);
+
 // cookie pt_key=xxx;pt_pin=yyy;
 function jdSign(ms){
   return new Promise(resolve => {
@@ -50,10 +64,37 @@ function jdSign(ms){
         },
         body: 'functionId=findBeanSceneNew&appid=signed_wh5_ihub'
       }
-      api.post(jdSignOpts.url, jdSignOpts.body).then(res => {
-        const data = res.data
-        console.log(data)
-      })
+      instance.post(jdSignOpts.url, jdSignOpts.body).then(response => {
+        const res = response.data, dataText = JSON.stringify(res);
+        console.log(res)
+
+        let message = ''
+        if (res.code === 0 && res.data.status === 1) { // 成功
+          let beanCount = '无'
+          if (res.data.dailyAward){
+            beanCount = res.data.dailyAward.beanAward.beanCount
+          }else if (res.data.continuityAward) {
+            beanCount = res.data.continuityAward.beanAward.beanCount
+          }else if (dataText.match(/新人签到/)){
+            const quantity = dataText.match(/beanCount\":\"(\d+)\".+今天/)
+            beanCount = quantity ? quantity[1] : 0
+          }
+          message = `京东商城-京豆: 成功, 明细: ${beanCount}京豆 🐶`
+        }else if (res.code === 3) {
+          message = '京东商城-京豆: 失败, 原因: Cookie失效‼️'
+        }else if (dataText.match(/跳转至拼图/)){
+          message = "京东商城-京豆: 失败, 需要拼图验证 ⚠️"
+        }else {
+          if (dataText.match(/(已签到|新人签到)/)) {
+            message = "京东商城-京豆: 失败, 原因: 已签过 ⚠️"
+          } else if (dataText.match(/人数较多|S101/)) {
+            message = "京东商城-京豆: 失败, 签到人数较多 ⚠️"
+          } else {
+            message = "京东商城-京豆: 失败, 原因: 未知 ⚠️"
+          }
+        }
+        console.log(message)
+      }).catch(error => console.error())
     }, ms);
   })
 }
