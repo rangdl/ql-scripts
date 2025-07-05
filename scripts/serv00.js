@@ -17,7 +17,7 @@ const serv00_url = 'https://www.serv00.com';
         const $btn = dom.window.document.querySelector('span.button.is-large.is-flexible')
         const message = $btn.textContent.match(/(\d+)\s\/\s(\d+)/)[0]
         // 企业微信机器人消息推送
-        notify.sendNotify('serv00注册查询', `${message}\n${serv00_url}`);
+        notify.sendNotify('serv00注册查询', `${message}\n${serv00_url}`, {group: '注册查询'});
       })
   } catch (error) {
     console.error('数据获取失败:', error);
