@@ -2,7 +2,7 @@
   "name": "ql-scripts",
   "version": "1.0.0",
   "description": "青龙脚本",
-  "main": "autoSignin.js",
+  "main": "",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
