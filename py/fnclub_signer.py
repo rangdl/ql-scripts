@@ -14,7 +14,7 @@ import base64
 import urllib.parse
 from bs4 import BeautifulSoup
 from datetime import datetime
-from ..notify import send
+from notify import send
 
 # 配置日志
 log_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs')
