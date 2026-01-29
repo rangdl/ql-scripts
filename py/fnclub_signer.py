@@ -627,7 +627,7 @@ class FNSignIn:
                     message_arr.append(f"{key}: {value}")
                     logger.info(f"{key}: {value}")
                 from notify import send
-                send('飞牛签到成功', '\n'.join(message_arr))
+                send('飞牛签到成功', '\n'.join(message_arr), BARK_GROUP="飞牛签到")
         return run_result
 
 
