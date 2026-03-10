@@ -56,8 +56,8 @@ class Config:
     SECRET_KEY = os.getenv('FN_BD_SECRET_KEY', '')  # 替换为你的百度OCR Secret Key
 
     # 重试设置
-    MAX_RETRIES = os.getenv('FN_MAX_RETRIES', 3)  # 最大重试次数
-    RETRY_DELAY = os.getenv('FN_RETRY_DELAY', 2)  # 重试间隔(秒)
+    MAX_RETRIES = int(os.getenv('FN_MAX_RETRIES', 3))  # 最大重试次数
+    RETRY_DELAY = int(os.getenv('FN_RETRY_DELAY', 2))  # 重试间隔(秒)
 
     # Token缓存文件
     TOKEN_CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'token_cache.json')
@@ -582,7 +582,6 @@ class FNSignIn:
     def run(self):
         """运行签到流程，带重试机制"""
         logger.info("===== 开始运行签到脚本 =====")
-
         # 检查登录状态
         if not self.check_login_status():
             # 如果未登录，尝试登录
