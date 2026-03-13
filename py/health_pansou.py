@@ -11,6 +11,10 @@ import time
 from datetime import datetime
 
 import requests
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
+
 # ---------------- 统一通知模块加载 ----------------
 hadsend = False
 send = None
