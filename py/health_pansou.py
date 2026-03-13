@@ -21,10 +21,7 @@ TIMEOUT = 30
 # 通知标题
 NOTIFY_TITLE = "盘搜健康检查"
 
-# 是否在成功时也发送通知（True=总是通知，False=仅失败时通知）
-NOTIFY_ON_SUCCESS = False
-
-max_random_delay = int(os.getenv("MAX_RANDOM_DELAY", "3"))
+max_random_delay = int(os.getenv("MAX_RANDOM_DELAY", "3600"))
 random_signin = os.getenv("RANDOM_SIGNIN", "true").lower() == "true"
 
 # ================================================
@@ -43,7 +40,7 @@ def send_notify(title, content, status=0):
     try:
         # 尝试使用青龙的 notify 模块
         from notify import send
-        send(title, content)
+        send(title, content, BARK_GROUP="健康检查")
         log(f"通知发送成功: {title}")
     except ImportError:
         # 如果没有 notify 模块（本地测试），打印通知内容
@@ -95,18 +92,11 @@ def check_health():
                 f"认证: {'开启' if auth_enabled else '关闭'}\n"
                 f"插件: {'开启' if plugins_enabled else '关闭'}"
             )
-
             if sample_channels:
                 success_msg += f"\n频道示例: {', '.join(sample_channels)}"
-
             log(success_msg)
-
-            # 根据配置决定是否发送通知
-            if NOTIFY_ON_SUCCESS:
-                send_notify(f"{NOTIFY_TITLE} - 正常", success_msg)
-
+            send_notify(f"{NOTIFY_TITLE} - 正常", success_msg)
             return True
-
         else:
             # HTTP错误
             error_msg = f"❌ HTTP错误 {response.status_code}\n响应内容: {response.text[:200]}"
