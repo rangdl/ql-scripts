@@ -27,6 +27,9 @@ from Crypto.Cipher import PKCS1_v1_5
 import re
 from urllib.parse import unquote
 from datetime import datetime, timedelta, UTC
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
 
 if 'cloud189_token' in os.environ:
     cloud189_token = re.split("@|&",os.environ.get("cloud189_token"))
