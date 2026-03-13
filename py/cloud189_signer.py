@@ -1,3 +1,5 @@
+#!/usr/bin/python3
+# -*- coding: utf-8 -*-
 """
 name: 天翼云盘签到
 cron: 50 1,18 * * *

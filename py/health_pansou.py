@@ -1,3 +1,5 @@
+#!/usr/bin/python3
+# -*- coding: utf-8 -*-
 """
 name: 青龙盘搜健康检查脚本
 cron: 50 1,18 * * *
