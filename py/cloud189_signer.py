@@ -1,5 +1,6 @@
 """
-天翼云盘签到
+name: 天翼云盘签到
+cron: 50 1,18 * * *
 
 作者：https://github.com/lksky8/sign-ql
 最后更新日期：2025-9-6
@@ -10,8 +11,6 @@
 例如账号1：10086 账号2： 1008611
 则变量为
 export cloud189_token="10086&1008611"
-
-cron: 50 1,18 * * *
 """
 import requests
 import time

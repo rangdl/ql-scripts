@@ -1,6 +1,5 @@
 """
 name: 青龙盘搜健康检查脚本
-
 cron: 50 1,18 * * *
 """
 import json
@@ -10,6 +9,15 @@ import time
 from datetime import datetime
 
 import requests
+# ---------------- 统一通知模块加载 ----------------
+hadsend = False
+send = None
+try:
+    from notify import send
+    hadsend = True
+    print("✅ 已加载notify.py通知模块")
+except ImportError:
+    print("⚠️  未加载通知模块，跳过通知功能")
 
 # ==================== 配置区域 ====================
 # API地址
@@ -33,20 +41,15 @@ def log(msg):
 
 
 def send_notify(title, content, status=0):
-    """
-    发送青龙通知
-    青龙面板会自动注入 notify 模块，这里使用兼容方式
-    """
-    try:
-        # 尝试使用青龙的 notify 模块
-        from notify import send
-        send(title, content, BARK_GROUP="健康检查")
-        log(f"通知发送成功: {title}")
-    except ImportError:
-        # 如果没有 notify 模块（本地测试），打印通知内容
-        log(f"[通知] {title}\n{content}")
-    except Exception as e:
-        log(f"发送通知失败: {e}")
+    """统一通知函数"""
+    if hadsend:
+        try:
+            send(title, content, BARK_GROUP="健康检查")
+            print(f"✅ 通知发送完成: {title}")
+        except Exception as e:
+            print(f"❌ 通知发送失败: {e}")
+    else:
+        print(f"📢 {title}\n📄 {content}")
 
 
 def check_health():
@@ -101,31 +104,31 @@ def check_health():
             # HTTP错误
             error_msg = f"❌ HTTP错误 {response.status_code}\n响应内容: {response.text[:200]}"
             log(error_msg)
-            send_notify(f"{NOTIFY_TITLE} - 异常", error_msg, status=1)
+            send_notify(f"{NOTIFY_TITLE} - 异常", error_msg)
             return False
 
     except requests.exceptions.Timeout:
         error_msg = f"❌ 请求超时 (超过 {TIMEOUT} 秒)"
         log(error_msg)
-        send_notify(f"{NOTIFY_TITLE} - 超时", error_msg, status=1)
+        send_notify(f"{NOTIFY_TITLE} - 超时", error_msg)
         return False
 
     except requests.exceptions.ConnectionError:
         error_msg = "❌ 网络连接错误，无法访问API"
         log(error_msg)
-        send_notify(f"{NOTIFY_TITLE} - 连接失败", error_msg, status=1)
+        send_notify(f"{NOTIFY_TITLE} - 连接失败", error_msg)
         return False
 
     except json.JSONDecodeError:
         error_msg = f"❌ 响应不是有效的JSON格式\n原始响应: {response.text[:200]}"
         log(error_msg)
-        send_notify(f"{NOTIFY_TITLE} - 数据异常", error_msg, status=1)
+        send_notify(f"{NOTIFY_TITLE} - 数据异常", error_msg)
         return False
 
     except Exception as e:
         error_msg = f"❌ 未知错误: {str(e)}"
         log(error_msg)
-        send_notify(f"{NOTIFY_TITLE} - 错误", error_msg, status=1)
+        send_notify(f"{NOTIFY_TITLE} - 错误", error_msg)
         return False
 
 

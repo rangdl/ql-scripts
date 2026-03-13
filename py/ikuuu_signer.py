@@ -1,8 +1,9 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
 """
+name: ikuuu签到
 cron: 0 14 * * *
-new Env('ikuuu签到')
+
 
 原始脚本来源: https://github.com/bighammer-link/jichang_dailycheckin
 移植来源: https://github.com/agluo/ql-script-hub
@@ -23,7 +24,6 @@ hadsend = False
 send = None
 try:
     from notify import send
-
     hadsend = True
     print("✅ 已加载notify.py通知模块")
 except ImportError:
