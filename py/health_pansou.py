@@ -11,6 +11,7 @@ import time
 from datetime import datetime
 
 import requests
+
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
@@ -24,6 +25,17 @@ try:
     print("✅ 已加载notify.py通知模块")
 except ImportError:
     print("⚠️  未加载通知模块，跳过通知功能")
+def send_notify(title, content):
+    """统一通知函数"""
+    if hadsend:
+        try:
+            send(title, content, BARK_GROUP="健康检查")
+            print(f"✅ 通知发送完成: {title}")
+        except Exception as e:
+            print(f"❌ 通知发送失败: {e}")
+    else:
+        print(f"📢 {title}\n📄 {content}")
+
 
 # ==================== 配置区域 ====================
 # API地址
@@ -44,18 +56,6 @@ def log(msg):
     """简单日志函数，带时间戳"""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"[{now}] {msg}")
-
-
-def send_notify(title, content, status=0):
-    """统一通知函数"""
-    if hadsend:
-        try:
-            send(title, content, BARK_GROUP="健康检查")
-            print(f"✅ 通知发送完成: {title}")
-        except Exception as e:
-            print(f"❌ 通知发送失败: {e}")
-    else:
-        print(f"📢 {title}\n📄 {content}")
 
 
 def check_health():

@@ -31,6 +31,19 @@ try:
 except ImportError:
     print("⚠️  未加载通知模块，跳过通知功能")
 
+
+def send_notify(title, content):
+    """统一通知函数"""
+    if hadsend:
+        try:
+            send(title, content, BARK_GROUP="ikuuu签到")
+            print(f"✅ 通知发送完成: {title}")
+        except Exception as e:
+            print(f"❌ 通知发送失败: {e}")
+    else:
+        print(f"📢 {title}\n📄 {content}")
+
+
 # 配置项
 IKUUU_EMAIL = os.environ.get('IKUUU_EMAIL', '')
 IKUUU_PASSWD = os.environ.get('IKUUU_PASSWD', '')
@@ -95,18 +108,6 @@ def wait_with_countdown(delay_seconds, task_name):
         sleep_time = 1 if remaining <= 10 else min(10, remaining)
         time.sleep(sleep_time)
         remaining -= sleep_time
-
-
-def notify_user(title, content):
-    """统一通知函数"""
-    if hadsend:
-        try:
-            send(title, content)
-            print(f"✅ 通知发送完成: {title}")
-        except Exception as e:
-            print(f"❌ 通知发送失败: {e}")
-    else:
-        print(f"📢 {title}\n📄 {content}")
 
 
 class IkuuuSigner:
@@ -357,7 +358,7 @@ IKUUU_PASSWD=password1,password2
 🌐 当前域名: ikuuu.de"""
 
         print(error_msg)
-        notify_user("ikuuu签到失败", error_msg)
+        send_notify("ikuuu签到失败", error_msg)
         return
 
     if len(emails) != len(passwords):
@@ -372,7 +373,7 @@ IKUUU_PASSWD=password1,password2
 🌐 当前域名: ikuuu.de"""
 
         print(error_msg)
-        notify_user("ikuuu签到失败", error_msg)
+        send_notify("ikuuu签到失败", error_msg)
         return
 
     print(f"📝 共发现 {len(emails)} 个账号")
@@ -406,12 +407,12 @@ IKUUU_PASSWD=password1,password2
             # 发送单个账号通知
             status = "成功" if is_success else "失败"
             title = f"ikuuu账号{index + 1}签到{status}"
-            notify_user(title, result_msg)
+            send_notify(title, result_msg)
 
         except Exception as e:
             error_msg = f"账号{index + 1}({mask_email(email)}): 执行异常 - {str(e)}"
             print(f"❌ {error_msg}")
-            notify_user(f"ikuuu账号{index + 1}签到失败", error_msg)
+            send_notify(f"ikuuu账号{index + 1}签到失败", error_msg)
 
     # 发送汇总通知
     if total_count > 1:
@@ -431,7 +432,7 @@ IKUUU_PASSWD=password1,password2
                 status_icon = "✅" if result['success'] else "❌"
                 summary_msg += f"\n{status_icon} {result['email']}"
 
-        notify_user("ikuuu签到汇总", summary_msg)
+        send_notify("ikuuu签到汇总", summary_msg)
 
     print(
         f"\n==== ikuuu签到完成 - 成功{success_count}/{total_count} - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} ====")

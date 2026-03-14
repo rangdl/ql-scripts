@@ -17,6 +17,27 @@ from datetime import datetime
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
+# ---------------- 统一通知模块加载 ----------------
+hadsend = False
+send = None
+try:
+    from notify import send
+    hadsend = True
+    print("✅ 已加载notify.py通知模块")
+except ImportError:
+    print("⚠️  未加载通知模块，跳过通知功能")
+
+
+def send_notify(title, content):
+    """统一通知函数"""
+    if hadsend:
+        try:
+            send(title, content, BARK_GROUP="飞牛签到")
+            print(f"✅ 通知发送完成: {title}")
+        except Exception as e:
+            print(f"❌ 通知发送失败: {e}")
+    else:
+        print(f"📢 {title}\n📄 {content}")
 
 
 # 配置日志
@@ -625,8 +646,7 @@ class FNSignIn:
                 for key, value in sign_info.items():
                     message_arr.append(f"{key}: {value}")
                     logger.info(f"{key}: {value}")
-                from notify import send
-                send('飞牛签到成功', '\n'.join(message_arr), BARK_GROUP="飞牛签到")
+                send_notify('飞牛签到成功', '\n'.join(message_arr))
         return run_result
 
 

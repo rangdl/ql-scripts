@@ -30,6 +30,26 @@ from datetime import datetime, timedelta, UTC
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
+# ---------------- 统一通知模块加载 ----------------
+hadsend = False
+send = None
+try:
+    from notify import send
+    hadsend = True
+    print("✅ 已加载notify.py通知模块")
+except ImportError:
+    print("⚠️  未加载通知模块，跳过通知功能")
+
+def send_notify(title, content):
+    """统一通知函数"""
+    if hadsend:
+        try:
+            send(title, content, BARK_GROUP="飞牛签到")
+            print(f"✅ 通知发送完成: {title}")
+        except Exception as e:
+            print(f"❌ 通知发送失败: {e}")
+    else:
+        print(f"📢 {title}\n📄 {content}")
 
 if 'cloud189_token' in os.environ:
     cloud189_token = re.split("@|&",os.environ.get("cloud189_token"))
@@ -109,17 +129,6 @@ def log(cont=''):
     if cont:
         one_msg += f'{cont}\n'
         send_msg += f'{cont}\n'
-
-
-# 发送通知消息
-def send_notification_message(title):
-    try:
-        from notify import send
-        print("加载通知服务成功！")
-        send(title, send_msg)
-    except Exception as e:
-        if e:
-            print('发送通知消息失败！')
 
 def generateRsakey():
     headers = {
@@ -467,6 +476,6 @@ def main():
 if __name__ == '__main__':
     main()
     try:
-        send_notification_message(title='天翼云盘签到')  # 发送通知
+        send_notify('天翼云盘签到', send_msg) # 发送通知
     except Exception as e:
         print('推送出错：' + str(e))
