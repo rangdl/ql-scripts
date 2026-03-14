@@ -25,6 +25,8 @@ try:
     print("✅ 已加载notify.py通知模块")
 except ImportError:
     print("⚠️  未加载通知模块，跳过通知功能")
+
+
 def send_notify(title, content):
     """统一通知函数"""
     if hadsend:

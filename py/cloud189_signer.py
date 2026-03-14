@@ -44,7 +44,7 @@ def send_notify(title, content):
     """统一通知函数"""
     if hadsend:
         try:
-            send(title, content, BARK_GROUP="飞牛签到")
+            send(title, content, BARK_GROUP="天翼云盘签到")
             print(f"✅ 通知发送完成: {title}")
         except Exception as e:
             print(f"❌ 通知发送失败: {e}")
