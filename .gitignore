@@ -183,3 +183,7 @@ dist
 n
 .vscode
 sendNotify.js
+
+# Python
+__pycache__/
+*.py[cod]
