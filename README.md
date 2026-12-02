@@ -15,6 +15,7 @@
 | `py/ikuuu_signer.py` | ikuuu 签到（Cookie 直签） | [docs/ikuuu_signer.md](docs/ikuuu_signer.md) |
 | `py/fnclub_signer.py` | 飞牛论坛签到 | [docs/fnclub_signer.md](docs/fnclub_signer.md) |
 | `py/dnshe_renew.py` | DNSHE 免费域名自动续期 | [docs/dnshe_renew.md](docs/dnshe_renew.md) |
+| `py/checkin_quick.py` | 夸克网盘签到 | [docs/checkin_quick.md](docs/checkin_quick.md) |
 
 ## 通知
 
