@@ -49,36 +49,29 @@ kps、sign、vcode 查询参数，URL 解码一次后填入同一行。凭据需
 网页会话协议参考 carlleilzj/Quark_CheckIn_QX（MIT），锁定提交
 7a45a4da7185df0854c0f6c432066d5a93920c6a，未复用其平台适配或凭据采集程序。
 QUARK_QUERY_BALANCE=1 额外查询抽奖余额。QUARK_DRY_RUN=1 完全断网预演。
-SMTP_SERVER、SMTP_PORT（默认587）、EMAIL、PASSWORD 完整配置时启用邮箱通知，
-465 使用隐式 TLS，其余端口必须支持 STARTTLS。
+通知统一走根目录 notify.py，Bark 分组用全局 BARK_GROUP（默认 夸克网盘签到）。
 """
-# qinglong-notification-policy: begin
-import os as _ql_notify_os
-_ql_notify_os.environ["QINGLONG_NOTIFY"] = "0"
-# qinglong-notification-policy: end
-
-import asyncio
-import fnmatch
-import importlib.util
-import inspect
-import io
 import json
 import os
 from pathlib import Path
 import random
 import re
-import smtplib
-import ssl
-import subprocess
 import sys
 import time
-from contextlib import redirect_stderr, redirect_stdout, suppress
+from contextlib import suppress
 from datetime import datetime
-from email.message import EmailMessage
 from http.client import IncompleteRead
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+try:
+    from notify import send as notify_send
+    print("✅ 已加载notify.py通知模块")
+except ImportError:
+    notify_send = None
+    print("⚠️ 未找到notify.py通知模块，跳过通知")
 
 
 TITLE = "夸克网盘签到"
@@ -476,164 +469,18 @@ def query_balance(params, *, timeout=TIMEOUT):
     return "抽奖余额查询成功，" + "，".join(values)
 
 
-def notify_selected():
-    selectors = re.split(r"[,;\s]+", os.getenv("QINGLONG_NOTIFY_SCRIPTS", "").strip())
-    script = Path(__file__).resolve()
-    names = {CATALOG_ID, script.name, script.as_posix(),
-             "task_352588bd.py", "scripts/task_352588bd.py",
-             "18c47e12eda9864c", "scripts/quark_signin.py", "quark_signin.py", "quark_signin"}
-    for root in (Path("/ql/data/scripts"), Path("/ql/scripts")):
-        try:
-            names.add(script.relative_to(root).as_posix())
-        except ValueError:
-            pass
-    return any(fnmatch.fnmatchcase(name, pattern) for pattern in selectors if pattern for name in names)
-
-
-async def await_notification(result):
-    return await asyncio.wait_for(result, timeout=30)
-
-
-def notification_status(result):
-    return "发送失败" if result is False else "已发送"
-
-
-NOTIFY_RUNNER = """
-import asyncio
-import importlib
-import importlib.util
-import inspect
-import sys
-
-kind, target, script_dir, title = sys.argv[1:]
-body = sys.stdin.buffer.read().decode("utf-8")
-sys.path.insert(0, script_dir)
-try:
-    if kind == "panel":
-        module = importlib.import_module("QLAPI")
-        api = getattr(module, "QLAPI", module)
-        send = getattr(api, "systemNotify", None)
-    else:
-        spec = importlib.util.spec_from_file_location("notify", target)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        send = getattr(module, "send", None)
-except Exception:
-    sys.exit(3)
-if not callable(send):
-    sys.exit(3)
-try:
-    result = send(title, body)
-    if inspect.isawaitable(result):
-        async def resolved():
-            return await result
-        result = asyncio.run(resolved())
-except BaseException:
-    sys.exit(1)
-sys.exit(1 if result is False else 0)
-"""
-
-
-def qinglong_notify(body):
+def send_notify(title, content):
+    """统一走 notify.py，Bark 使用全局 BARK_GROUP 分组。"""
+    if notify_send is None:
+        print("⚠️ 通知模块不可用，跳过通知")
+        return "通知模块不可用"
     try:
-        panel_send = getattr(QLAPI, "systemNotify", None)
-    except NameError:
-        panel_send = None
-    excluded = {"QUARK_ACCOUNTS", "COOKIE_QUARK", "QUARK_COOKIE", "EMAIL", "PASSWORD", *CREDENTIAL_VARS}
-    if callable(panel_send):
-        held = {name: os.environ.pop(name) for name in excluded if name in os.environ}
-        try:
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                result = panel_send(TITLE, body)
-                if inspect.isawaitable(result):
-                    result = asyncio.run(await_notification(result))
-            return notification_status(result)
-        finally:
-            os.environ.update(held)
-
-    notify_env = {key: value for key, value in os.environ.items() if key not in excluded}
-    script_dir = str(Path(__file__).resolve().parent)
-
-    def run_adapter(command):
-        try:
-            result = subprocess.run(command, env=notify_env, input=body.encode("utf-8"),
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                    timeout=30, check=False)
-        except FileNotFoundError:
-            return None
-        except (OSError, subprocess.TimeoutExpired):
-            return "发送失败"
-        if result.returncode == 3:
-            return None
-        return notification_status(result.returncode == 0)
-
-    result = run_adapter([sys.executable, "-c", NOTIFY_RUNNER, "panel", "", script_dir, TITLE])
-    if result is not None:
-        return result
-
-    paths = []
-    override = os.getenv("QINGLONG_NOTIFY_DIR")
-    if override:
-        paths.append(Path(override))
-    paths.extend([Path("/ql/data/scripts"), Path("/ql/scripts")])
-    python_files = []
-    try:
-        spec = importlib.util.find_spec("notify")
-        if spec and spec.origin:
-            python_files.append(Path(spec.origin))
-    except (ImportError, ValueError):
-        pass
-    python_files.extend(root / "notify.py" for root in paths)
-    for file in dict.fromkeys(python_files):
-        if file.is_file():
-            result = run_adapter([sys.executable, "-c", NOTIFY_RUNNER, "file", str(file),
-                                  script_dir, TITLE])
-            if result is not None:
-                return result
-    js_runner = """
-let send;
-try { send = require(process.argv[1]).sendNotify; }
-catch (_) { process.exit(3); }
-if (typeof send !== 'function') process.exit(3);
-Promise.resolve().then(() => send(process.argv[2], require('fs').readFileSync(0, 'utf8')))
-  .then(result => process.exit(result === false ? 1 : 0), () => process.exit(1));
-"""
-    for root in paths:
-        file = root / "sendNotify.js"
-        if file.is_file():
-            result = run_adapter(["node", "-e", js_runner, str(file), TITLE])
-            if result is not None:
-                return result
-    return "通知模块不可用"
-
-
-def email_notify(body):
-    names = ("SMTP_SERVER", "EMAIL", "PASSWORD")
-    values = [os.getenv(name, "") for name in names]
-    if not any(values):
-        return "未配置"
-    if not all(values):
-        return "配置不完整"
-    host, email, password = values
-    try:
-        port = int(os.getenv("SMTP_PORT", "587"))
-        message = EmailMessage()
-        message["From"] = message["To"] = email
-        message["Subject"] = TITLE
-        message.set_content(body)
-        context = ssl.create_default_context()
-        if port == 465:
-            server = smtplib.SMTP_SSL(host, port, timeout=TIMEOUT, context=context)
-        else:
-            server = smtplib.SMTP(host, port, timeout=TIMEOUT)
-        with server:
-            if port != 465:
-                server.starttls(context=context)
-            server.login(email, password)
-            server.send_message(message)
+        notify_send(title, content, BARK_GROUP=os.getenv("BARK_GROUP", "夸克网盘签到"))
         return "已发送"
-    except Exception:
-        return "发送失败或配置无效"
+    except Exception as error:
+        # 通知失败只记日志，不影响任务退出码
+        print(f"⚠️ 通知发送失败：{error}")
+        return "发送失败"
 
 
 def official_owner(data):
@@ -794,41 +641,24 @@ def run():
                      for item in business_results[name])
     body = "\n".join(redact(line) for line in lines)
 
-    notification = "未启用或未选中"
-    email = "全局关闭或未选中"
     if dry_run:
         notification = "离线预演，仅生成通知摘要"
-        email = "离线预演"
     else:
-        notify_mode = os.getenv("QINGLONG_NOTIFY", "auto").strip().lower()
-        selected = False
-        if notify_mode in TRUE or notify_mode == "auto":
-            try:
-                selected = notify_selected()
-            except (OSError, RuntimeError):
-                notification = "通知不可用"
-        selection_allows = "QINGLONG_NOTIFY_SCRIPTS" not in os.environ or selected
-        if selection_allows and (notify_mode in TRUE or notify_mode == "auto"):
-            if selected or notify_mode in TRUE:
-                try:
-                    notification = qinglong_notify(body)
-                except (Exception, SystemExit):
-                    notification = "通知不可用"
-            email = email_notify(body)
+        notification = send_notify(TITLE, body)
     elapsed = round(time.monotonic() - started, 3)
     finished = datetime.now().isoformat(timespec="seconds")
     log("----------------------------------------")
     log(f"任务统计 账号总数 {len(results)}，成功 {successful}，失败 {failed}，预演通过 {validated}")
     totals = {key: sum(item[key] for item in results) for key in ("total", "success", "alreadyComplete", "skipped", "failed")}
     log(f"子任务统计 总数 {totals['total']}，成功 {totals['success']}，已完成 {totals['alreadyComplete']}，跳过 {totals['skipped']}，失败 {totals['failed']}")
-    log(f"通知状态 {notification} | 邮箱通知 {email}")
+    log(f"通知状态 {notification}")
     log(f"完成时间 {finished} | 总耗时 {elapsed} 秒 | 最终状态 {status}")
     summary = {"task": TITLE, "mode": "dry-run" if dry_run else "live", "status": status,
                "accounts": len(results), "successfulAccounts": successful, "failedAccounts": failed,
                "validatedAccounts": validated, "configurationError": configuration_error,
                "tasks": totals, "accountResults": results, "task_details": task_details,
                "business_results": business_results, "configurationMessage": config_message,
-               "notification": notification, "emailNotification": email, "startTime": start_time,
+               "notification": notification, "startTime": start_time,
                "finishTime": finished, "elapsedSeconds": elapsed, "exitCode": exit_code}
     print("TASK_SUMMARY=" + json.dumps(summary, ensure_ascii=False, separators=(",", ":")), flush=True)
     return exit_code
