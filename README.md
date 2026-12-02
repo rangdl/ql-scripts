@@ -16,6 +16,7 @@
 | `py/fnclub_signer.py` | 飞牛论坛签到 | [docs/fnclub_signer.md](docs/fnclub_signer.md) |
 | `py/dnshe_renew.py` | DNSHE 免费域名自动续期 | [docs/dnshe_renew.md](docs/dnshe_renew.md) |
 | `py/checkin_quick.py` | 夸克网盘签到 | [docs/checkin_quick.md](docs/checkin_quick.md) |
+| `js/checkin_xmly.js` | 喜马拉雅每日签到 | [docs/checkin_xmly.md](docs/checkin_xmly.md) |
 
 ## 通知
 
@@ -36,7 +37,7 @@ npm install                       # Node，青龙已装可忽略
 notify.py            Python 统一通知模块
 sendNotify.js        Node 统一通知模块
 py/                  Python 脚本
-scripts/             Node 脚本
+js/                  Node 脚本
 docs/                各脚本详细文档
 ```
 

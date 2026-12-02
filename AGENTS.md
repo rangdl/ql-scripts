@@ -5,7 +5,7 @@
 ## 结构
 
 - `py/`：Python 脚本，统一通过 `sys.path` 引入根目录 `notify.py`
-- `scripts/`：Node 脚本，统一 `require('../sendNotify')`
+- `js/`：Node 脚本，统一 `require('../sendNotify')`
 - `docs/`：每个脚本一份文档，文件名与脚本同名
 - 根目录 `notify.py` / `sendNotify.js` 是公共通知模块，改动影响全部脚本
 
