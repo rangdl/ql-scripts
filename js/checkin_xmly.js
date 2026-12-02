@@ -26,7 +26,15 @@
 'use strict';
 
 const https = require('https');
-const { sendNotify } = require('../sendNotify');
+
+let sendNotify = null;
+try {
+  ({ sendNotify } = require('../sendNotify'));
+} catch (error) {
+  // 通知模块缺依赖时不影响签到，仅记录日志
+  sendNotify = null;
+  console.log(`[通知] ⚠️ 无法加载 sendNotify.js（${error.code || error.message.split('\n')[0]}），本次跳过通知`);
+}
 
 const TASK_NAME = '喜马拉雅每日签到';
 const ENDPOINT = 'https://hybrid.ximalaya.com/web-activity/signIn/v2/signIn';
@@ -253,6 +261,7 @@ function maskIdentity(identity) {
 
 async function sendNotification(title, body, dryRun) {
   if (dryRun) return 'dry-run-skipped';
+  if (!sendNotify) return 'unavailable';
   try {
     await sendNotify(title, body, { group: BARK_GROUP });
     return 'sent';
@@ -328,6 +337,7 @@ async function main() {
   const notification = await sendNotification(TASK_NAME, notifyBody, dryRun);
   if (notification === 'sent') log('✅ 青龙通知已发送');
   else if (notification === 'dry-run-skipped') log('⏭️ 断网预演：通知摘要已生成，但未调用通知模块');
+  else if (notification === 'unavailable') log('⚠️ 通知模块不可用；业务退出码保持不变');
   else log('⚠️ 通知发送失败；业务退出码保持不变');
 
   const finishedAt = isoNow();

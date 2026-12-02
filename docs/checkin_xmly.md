@@ -29,6 +29,8 @@
 
 统一走根目录 `sendNotify.js`，调用 `sendNotify(title, content, { group: BARK_GROUP })`。上游脚本自带的青龙通知策略（`QINGLONG_NOTIFY` / `QINGLONG_NOTIFY_SCRIPTS`）已移除。
 
+若青龙环境缺少 `undici`，脚本会打印「无法加载 sendNotify.js」并跳过通知，签到与退出码不受影响。
+
 ## 来源
 
 https://github.com/mortal-shaco/shaco-checkin/blob/main/scripts/xmly.js

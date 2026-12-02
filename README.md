@@ -28,8 +28,16 @@ Python 脚本依赖根目录 `notify.py`，Node 脚本依赖根目录 `sendNotif
 
 ```
 pip install -r requirements.txt   # Python
-npm install                       # Node，青龙已装可忽略
+npm install                       # Node，仅需 undici
 ```
+
+Node 公共通知模块 `sendNotify.js` 依赖 `undici`（Node ≥ 20.18.1）。若青龙容器未安装，可在仓库目录执行：
+
+```
+npm install --prefix /ql/data/scripts/rangdl_ql-scripts_master
+```
+
+脚本已做兜底：通知模块加载失败时只记日志、跳过通知，不影响签到与退出码。
 
 ## 目录
 
