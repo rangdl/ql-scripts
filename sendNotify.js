@@ -52,6 +52,7 @@ const push_config = {
   DD_BOT_TOKEN: '', // 钉钉机器人的 DD_BOT_TOKEN
 
   FSKEY: '', // 飞书机器人的 FSKEY
+  FSSECRET: '', // 飞书机器人的 FSSECRET，对应安全设置里的签名校验密钥
 
   // 推送到个人QQ：http://127.0.0.1/send_private_msg
   // 群：http://127.0.0.1/send_group_msg
@@ -107,8 +108,8 @@ const push_config = {
 
   QYWX_KEY: '', // 企业微信机器人的 webhook(详见文档 https://work.weixin.qq.com/api/doc/90000/90136/91770)，例如：693a91f6-7xxx-4bc4-97a0-0ec2sifa5aaa
 
-  TG_BOT_TOKEN: '', // tg 机器人的 TG_BOT_TOKEN，例：1407203283:AAG9rt-6RDaaX0HBLZQq0laNOh898iFYaRQ
-  TG_USER_ID: '', // tg 机器人的 TG_USER_ID，例：1434078534
+  TG_BOT_TOKEN: '', // tg 机器人的 TG_BOT_TOKEN，例：1234567890:ABCdefGHIjklMNOpqrsTUVwxyz
+  TG_USER_ID: '', // tg 机器人的 TG_USER_ID，例：1234567890
   TG_API_HOST: 'https://api.telegram.org', // tg 代理 api
   TG_PROXY_AUTH: '', // tg 代理认证参数
   TG_PROXY_HOST: '', // tg 机器人的 TG_PROXY_HOST
@@ -120,7 +121,8 @@ const push_config = {
 
   SMTP_SERVICE: '', // 邮箱服务名称，比如 126、163、Gmail、QQ 等，支持列表 https://github.com/nodemailer/nodemailer/blob/master/lib/well-known/services.json
   SMTP_EMAIL: '', // SMTP 发件邮箱
-  SMTP_TO: '', // SMTP 收件邮箱，默认通知将会发给发件邮箱
+  SMTP_TO: '', // SMTP 收件邮箱，兼容旧参数名，默认通知将会发给发件邮箱
+  SMTP_EMAIL_TO: '', // SMTP 收件邮箱，多个分号分隔，默认发给发件邮箱
   SMTP_PASSWORD: '', // SMTP 登录密码，也可能为特殊口令，视具体邮件服务商说明而定
   SMTP_NAME: '', // SMTP 收发件人姓名，可随意填写
 
@@ -145,11 +147,26 @@ const push_config = {
   NTFY_PASSWORD: '', // 推送用户密码,可选
   NTFY_ACTIONS: '', // 推送用户动作,可选
 
+  // 方式一：标准发送（更强大）
   // 官方文档: https://wxpusher.zjiecode.com/docs/
   // 管理后台: https://wxpusher.zjiecode.com/admin/
   WXPUSHER_APP_TOKEN: '', // wxpusher 的 appToken
   WXPUSHER_TOPIC_IDS: '', // wxpusher 的 主题ID，多个用英文分号;分隔 topic_ids 与 uids 至少配置一个才行
   WXPUSHER_UIDS: '', // wxpusher 的 用户ID，多个用英文分号;分隔 topic_ids 与 uids 至少配置一个才行
+  // 方式二：极简发送（最简单，简单好用，一键配置，更推荐）
+  // wxPusher 的 SPT（极简推送），扫码获取 https://wxpusher.zjiecode.com/docs/#/?id=spt
+  // 多个用英文逗号,分隔，最多10个；与上面的 appToken 方式二选一即可
+  WXPUSHER_SPT_LIST: '', // wxpusher 的 SPT（极简推送），多个用英文逗号,分隔，最多10个
+
+  // 官方文档: https://openilink.com/docs/hub/apps
+  OPENILINK_APP_TOKEN: '', // OpeniLink 的 app_token，在 OpeniLink Hub 后台安装 App 后获取
+  OPENILINK_HUB_URL: '', // OpeniLink Hub 地址，默认为 https://hub.openilink.com，自建 Hub 时填写自己的地址
+  OPENILINK_CONTEXT_TOKEN: '', // OpeniLink 的 context_token，用于标识消息会话上下文，可从消息事件中获取
+
+  // WPUSH 官方文档: https://wpush.cn/docs
+  WPUSH_APIKEY: '', // WPUSH 的 API Key，在 https://wpush.cn/settings 获取
+  WPUSH_CHANNEL: 'wechat', // 推送渠道，支持 wechat/app/sms/mail/webhook/dingtalk/feishu/wechat_work/clawbot/qqbot
+  WPUSH_TOPIC_CODE: '', // 可选，Topic 广播编码
 };
 
 for (const key in push_config) {
@@ -201,6 +218,8 @@ async function one() {
 }
 
 function gotifyNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { GOTIFY_URL, GOTIFY_TOKEN, GOTIFY_PRIORITY } = push_config;
     if (GOTIFY_URL && GOTIFY_TOKEN) {
@@ -216,18 +235,22 @@ function gotifyNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Gotify 发送通知调用API失败😞\n', err);
           } else {
             if (data.id) {
+              auditSucceeded = true;
               console.log('Gotify 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`Gotify 发送通知调用API失败😞 ${data.message}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve();
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -237,6 +260,8 @@ function gotifyNotify(text, desp) {
 }
 
 function gobotNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { GOBOT_URL, GOBOT_TOKEN, GOBOT_QQ } = push_config;
     if (GOBOT_URL) {
@@ -251,20 +276,25 @@ function gobotNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Go-cqhttp 通知调用API失败😞\n', err);
           } else {
             if (data.retcode === 0) {
+              auditSucceeded = true;
               console.log('Go-cqhttp 发送通知消息成功🎉\n');
             } else if (data.retcode === 100) {
+              auditFailed = true;
               console.log(`Go-cqhttp 发送通知消息异常 ${data.errmsg}\n`);
             } else {
+              auditFailed = true;
               console.log(`Go-cqhttp 发送通知消息异常 ${JSON.stringify(data)}`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -274,6 +304,8 @@ function gobotNotify(text, desp) {
 }
 
 function serverNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { PUSH_KEY } = push_config;
     if (PUSH_KEY) {
@@ -297,22 +329,27 @@ function serverNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Server 酱发送通知调用API失败😞\n', err);
           } else {
             // server酱和Server酱·Turbo版的返回json格式不太一样
-            if (data.errno === 0 || data.data.errno === 0) {
+            if (data.errno === 0 || data.code === 0) {
+              auditSucceeded = true;
               console.log('Server 酱发送通知消息成功🎉\n');
             } else if (data.errno === 1024) {
               // 一分钟内发送相同的内容会触发
+              auditFailed = true;
               console.log(`Server 酱发送通知消息异常 ${data.errmsg}\n`);
             } else {
+              auditFailed = true;
               console.log(`Server 酱发送通知消息异常 ${JSON.stringify(data)}`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -322,6 +359,8 @@ function serverNotify(text, desp) {
 }
 
 function pushDeerNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { DEER_KEY, DEER_URL } = push_config;
     if (DEER_KEY) {
@@ -338,6 +377,7 @@ function pushDeerNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('PushDeer 通知调用API失败😞\n', err);
           } else {
             // 通过返回的result的长度来判断是否成功
@@ -345,17 +385,20 @@ function pushDeerNotify(text, desp) {
               data.content.result.length !== undefined &&
               data.content.result.length > 0
             ) {
+              auditSucceeded = true;
               console.log('PushDeer 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(
                 `PushDeer 发送通知消息异常😞 ${JSON.stringify(data)}`,
               );
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -365,6 +408,8 @@ function pushDeerNotify(text, desp) {
 }
 
 function chatNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { CHAT_URL, CHAT_TOKEN } = push_config;
     if (CHAT_URL && CHAT_TOKEN) {
@@ -380,18 +425,22 @@ function chatNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Chat 发送通知调用API失败😞\n', err);
           } else {
             if (data.success) {
+              auditSucceeded = true;
               console.log('Chat 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`Chat 发送通知消息异常 ${JSON.stringify(data)}`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -401,6 +450,8 @@ function chatNotify(text, desp) {
 }
 
 function barkNotify(text, desp, params = {}) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     let {
       BARK_PUSH,
@@ -437,18 +488,22 @@ function barkNotify(text, desp, params = {}) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Bark APP 发送通知调用API失败😞\n', err);
           } else {
             if (data.code === 200) {
+              auditSucceeded = true;
               console.log('Bark APP 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`Bark APP 发送通知消息异常 ${data.message}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve();
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -458,6 +513,8 @@ function barkNotify(text, desp, params = {}) {
 }
 
 function tgBotNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const {
       TG_BOT_TOKEN,
@@ -481,18 +538,24 @@ function tgBotNotify(text, desp) {
         timeout,
       };
       if (TG_PROXY_HOST && TG_PROXY_PORT) {
+        let proxyHost = TG_PROXY_HOST;
+        if (TG_PROXY_AUTH && !TG_PROXY_HOST.includes('@')) {
+          proxyHost = `${TG_PROXY_AUTH}@${TG_PROXY_HOST}`;
+        }
         let agent;
         agent = new ProxyAgent({
-          uri: `http://${TG_PROXY_AUTH}${TG_PROXY_HOST}:${TG_PROXY_PORT}`,
+          uri: `http://${proxyHost}:${TG_PROXY_PORT}`,
         });
         options.dispatcher = agent;
       }
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Telegram 发送通知消息失败😞\n', err);
           } else {
             if (data.ok) {
+              auditSucceeded = true;
               console.log('Telegram 发送通知消息成功🎉。\n');
             } else if (data.error_code === 400) {
               console.log(
@@ -503,9 +566,10 @@ function tgBotNotify(text, desp) {
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -514,6 +578,8 @@ function tgBotNotify(text, desp) {
   });
 }
 function ddBotNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { DD_BOT_TOKEN, DD_BOT_SECRET } = push_config;
     const options = {
@@ -539,36 +605,44 @@ function ddBotNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('钉钉发送通知消息失败😞\n', err);
           } else {
             if (data.errcode === 0) {
+              auditSucceeded = true;
               console.log('钉钉发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`钉钉发送通知消息异常 ${data.errmsg}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else if (DD_BOT_TOKEN) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('钉钉发送通知消息失败😞\n', err);
           } else {
             if (data.errcode === 0) {
+              auditSucceeded = true;
               console.log('钉钉发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`钉钉发送通知消息异常 ${data.errmsg}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -578,6 +652,8 @@ function ddBotNotify(text, desp) {
 }
 
 function qywxBotNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { QYWX_ORIGIN, QYWX_KEY } = push_config;
     const options = {
@@ -597,18 +673,22 @@ function qywxBotNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('企业微信发送通知消息失败😞\n', err);
           } else {
             if (data.errcode === 0) {
+              auditSucceeded = true;
               console.log('企业微信发送通知消息成功🎉。\n');
             } else {
+              auditFailed = true;
               console.log(`企业微信发送通知消息异常 ${data.errmsg}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -638,17 +718,22 @@ function ChangeUserId(desp) {
 }
 
 async function qywxamNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   const MAX_LENGTH = 900;
   if (desp.length > MAX_LENGTH) {
     let d = desp.substr(0, MAX_LENGTH) + '\n==More==';
-    await do_qywxamNotify(text, d);
-    await qywxamNotify(text, desp.substr(MAX_LENGTH));
+    const first = await do_qywxamNotify(text, d);
+    const rest = await qywxamNotify(text, desp.substr(MAX_LENGTH));
+    return first === undefined ? undefined : first && rest;
   } else {
     return await do_qywxamNotify(text, desp);
   }
 }
 
 function do_qywxamNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { QYWX_AM, QYWX_ORIGIN } = push_config;
     if (QYWX_AM) {
@@ -733,29 +818,33 @@ function do_qywxamNotify(text, desp) {
         $.post(options, (err, resp, data) => {
           try {
             if (err) {
+              auditFailed = true;
               console.log(
                 '成员ID:' +
-                ChangeUserId(desp) +
-                '企业微信应用消息发送通知消息失败😞\n',
+                  ChangeUserId(desp) +
+                  '企业微信应用消息发送通知消息失败😞\n',
                 err,
               );
             } else {
               if (data.errcode === 0) {
+                auditSucceeded = true;
                 console.log(
                   '成员ID:' +
-                  ChangeUserId(desp) +
-                  '企业微信应用消息发送通知消息成功🎉。\n',
+                    ChangeUserId(desp) +
+                    '企业微信应用消息发送通知消息成功🎉。\n',
                 );
               } else {
+                auditFailed = true;
                 console.log(
                   `企业微信应用消息发送通知消息异常 ${data.errmsg}\n`,
                 );
               }
             }
           } catch (e) {
+            auditFailed = true;
             $.logErr(e, resp);
           } finally {
-            resolve(data);
+            resolve(auditSucceeded && !auditFailed);
           }
         });
       });
@@ -766,6 +855,8 @@ function do_qywxamNotify(text, desp) {
 }
 
 function iGotNotify(text, desp, params = {}) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { IGOT_PUSH_KEY } = push_config;
     if (IGOT_PUSH_KEY) {
@@ -787,18 +878,22 @@ function iGotNotify(text, desp, params = {}) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('IGot 发送通知调用API失败😞\n', err);
           } else {
             if (data.ret === 0) {
+              auditSucceeded = true;
               console.log('IGot 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`IGot 发送通知消息异常 ${data.errMsg}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -808,6 +903,8 @@ function iGotNotify(text, desp, params = {}) {
 }
 
 function pushPlusNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const {
       PUSH_PLUS_TOKEN,
@@ -842,6 +939,7 @@ function pushPlusNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log(
               `pushplus 发送${
                 PUSH_PLUS_USER ? '一对多' : '一对一'
@@ -850,6 +948,7 @@ function pushPlusNotify(text, desp) {
             );
           } else {
             if (data.code === 200) {
+              auditSucceeded = true;
               console.log(
                 `pushplus 发送${
                   PUSH_PLUS_USER ? '一对多' : '一对一'
@@ -858,6 +957,7 @@ function pushPlusNotify(text, desp) {
                 }\n注意：请求成功并不代表推送成功，如未收到消息，请到pushplus官网使用流水号查询推送最终结果`,
               );
             } else {
+              auditFailed = true;
               console.log(
                 `pushplus 发送${
                   PUSH_PLUS_USER ? '一对多' : '一对一'
@@ -866,9 +966,10 @@ function pushPlusNotify(text, desp) {
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -878,6 +979,8 @@ function pushPlusNotify(text, desp) {
 }
 
 function wePlusBotNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { WE_PLUS_BOT_TOKEN, WE_PLUS_BOT_RECEIVER, WE_PLUS_BOT_VERSION } =
       push_config;
@@ -906,18 +1009,22 @@ function wePlusBotNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log(`微加机器人发送通知消息失败😞\n`, err);
           } else {
             if (data.code === 200) {
+              auditSucceeded = true;
               console.log(`微加机器人发送通知消息完成🎉\n`);
             } else {
+              auditFailed = true;
               console.log(`微加机器人发送通知消息异常 ${data.msg}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -927,6 +1034,8 @@ function wePlusBotNotify(text, desp) {
 }
 
 function aibotkNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { AIBOTK_KEY, AIBOTK_TYPE, AIBOTK_NAME } = push_config;
     if (AIBOTK_KEY && AIBOTK_TYPE && AIBOTK_NAME) {
@@ -967,18 +1076,22 @@ function aibotkNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('智能微秘书发送通知消息失败😞\n', err);
           } else {
             if (data.code === 0) {
+              auditSucceeded = true;
               console.log('智能微秘书发送通知消息成功🎉。\n');
             } else {
+              auditFailed = true;
               console.log(`智能微秘书发送通知消息异常 ${data.error}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -988,12 +1101,32 @@ function aibotkNotify(text, desp) {
 }
 
 function fsBotNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
-    const { FSKEY } = push_config;
+    const { FSKEY, FSSECRET } = push_config;
     if (FSKEY) {
+      const body = {
+        msg_type: 'text',
+        content: { text: `${text}\n\n${desp}` },
+      };
+
+      // Add signature if secret is provided
+      // Note: Feishu's signature algorithm uses timestamp+"\n"+secret as the HMAC key
+      // and signs an empty message, which differs from typical HMAC usage
+      if (FSSECRET) {
+        const crypto = require('crypto');
+        const timestamp = Math.floor(Date.now() / 1000).toString();
+        const stringToSign = `${timestamp}\n${FSSECRET}`;
+        const hmac = crypto.createHmac('sha256', stringToSign);
+        const sign = hmac.digest('base64');
+        body.timestamp = timestamp;
+        body.sign = sign;
+      }
+
       const options = {
         url: `https://open.feishu.cn/open-apis/bot/v2/hook/${FSKEY}`,
-        json: { msg_type: 'text', content: { text: `${text}\n\n${desp}` } },
+        json: body,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -1002,18 +1135,22 @@ function fsBotNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('飞书发送通知调用API失败😞\n', err);
           } else {
             if (data.StatusCode === 0 || data.code === 0) {
+              auditSucceeded = true;
               console.log('飞书发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`飞书发送通知消息异常 ${data.msg}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -1023,8 +1160,14 @@ function fsBotNotify(text, desp) {
 }
 
 async function smtpNotify(text, desp) {
-  const { SMTP_EMAIL, SMTP_TO, SMTP_PASSWORD, SMTP_SERVICE, SMTP_NAME } =
-    push_config;
+  const {
+    SMTP_EMAIL,
+    SMTP_TO,
+    SMTP_EMAIL_TO,
+    SMTP_PASSWORD,
+    SMTP_SERVICE,
+    SMTP_NAME,
+  } = push_config;
   if (![SMTP_EMAIL, SMTP_PASSWORD].every(Boolean) || !SMTP_SERVICE) {
     return;
   }
@@ -1040,9 +1183,20 @@ async function smtpNotify(text, desp) {
     });
 
     const addr = SMTP_NAME ? `"${SMTP_NAME}" <${SMTP_EMAIL}>` : SMTP_EMAIL;
+    const recipients = [SMTP_EMAIL_TO, SMTP_TO].reduce((list, value) => {
+      if (!value) {
+        return list;
+      }
+      return list.concat(
+        value
+          .split(/[;；]/)
+          .map((item) => item.trim())
+          .filter(Boolean),
+      );
+    }, []);
     const info = await transporter.sendMail({
       from: addr,
-      to: SMTP_TO ? SMTP_TO.split(';') : addr,
+      to: recipients.length ? recipients : SMTP_EMAIL,
       subject: text,
       html: `${desp.replace(/\n/g, '<br/>')}`,
     });
@@ -1057,9 +1211,12 @@ async function smtpNotify(text, desp) {
   } catch (e) {
     console.log('SMTP 发送通知消息出现异常😞\n', e);
   }
+  return false;
 }
 
 function pushMeNotify(text, desp, params = {}) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { PUSHME_KEY, PUSHME_URL } = push_config;
     if (PUSHME_KEY) {
@@ -1074,18 +1231,22 @@ function pushMeNotify(text, desp, params = {}) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('PushMe 发送通知调用API失败😞\n', err);
           } else {
             if (data === 'success') {
+              auditSucceeded = true;
               console.log('PushMe 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`PushMe 发送通知消息异常 ${data}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -1094,78 +1255,55 @@ function pushMeNotify(text, desp, params = {}) {
   });
 }
 
-function chronocatNotify(title, desp) {
-  return new Promise((resolve) => {
-    const { CHRONOCAT_TOKEN, CHRONOCAT_QQ, CHRONOCAT_URL } = push_config;
-    if (!CHRONOCAT_TOKEN || !CHRONOCAT_QQ || !CHRONOCAT_URL) {
-      resolve();
-      return;
+async function chronocatNotify(text, desp) {
+  const { CHRONOCAT_TOKEN, CHRONOCAT_QQ, CHRONOCAT_URL } = push_config;
+  if (!CHRONOCAT_TOKEN || !CHRONOCAT_QQ || !CHRONOCAT_URL) return;
+  const targets = [];
+  for (const [chatType, prefix] of [
+    [1, 'user_id'],
+    [2, 'group_id'],
+  ]) {
+    for (const match of CHRONOCAT_QQ.matchAll(
+      new RegExp(prefix + '=(\\d+)', 'g'),
+    )) {
+      targets.push({ chatType, peerUin: match[1] });
     }
-
-    const user_ids = CHRONOCAT_QQ.match(/user_id=(\d+)/g)?.map(
-      (match) => match.split('=')[1],
-    );
-    const group_ids = CHRONOCAT_QQ.match(/group_id=(\d+)/g)?.map(
-      (match) => match.split('=')[1],
-    );
-
-    const url = `${CHRONOCAT_URL}/api/message/send`;
-    const headers = {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${CHRONOCAT_TOKEN}`,
-    };
-
-    for (const [chat_type, ids] of [
-      [1, user_ids],
-      [2, group_ids],
-    ]) {
-      if (!ids) {
-        continue;
-      }
-      for (const chat_id of ids) {
-        const data = {
-          peer: {
-            chatType: chat_type,
-            peerUin: chat_id,
-          },
-          elements: [
-            {
-              elementType: 1,
-              textElement: {
-                content: `${title}\n\n${desp}`,
-              },
+  }
+  const results = await Promise.all(
+    targets.map(async (peer) => {
+      try {
+        const response = await httpClient.post(
+          `${CHRONOCAT_URL}/api/message/send`,
+          {
+            json: {
+              peer,
+              elements: [
+                {
+                  elementType: 1,
+                  textElement: { content: `${text}\n\n${desp}` },
+                },
+              ],
             },
-          ],
-        };
-        const options = {
-          url: url,
-          json: data,
-          headers,
-          timeout,
-        };
-        $.post(options, (err, resp, data) => {
-          try {
-            if (err) {
-              console.log('Chronocat 发送QQ通知消息失败😞\n', err);
-            } else {
-              if (chat_type === 1) {
-                console.log(`Chronocat 个人消息 ${ids}推送成功🎉`);
-              } else {
-                console.log(`Chronocat 群消息 ${ids}推送成功🎉`);
-              }
-            }
-          } catch (e) {
-            $.logErr(e, resp);
-          } finally {
-            resolve(data);
-          }
-        });
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${CHRONOCAT_TOKEN}`,
+            },
+            timeout,
+          },
+        );
+        await response.body.text();
+        return response.statusCode >= 200 && response.statusCode < 300;
+      } catch (_) {
+        return false;
       }
-    }
-  });
+    }),
+  );
+  return results.length > 0 && results.every(Boolean);
 }
 
 function qmsgNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { QMSG_KEY, QMSG_TYPE } = push_config;
     if (QMSG_KEY && QMSG_TYPE) {
@@ -1180,18 +1318,22 @@ function qmsgNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Qmsg 发送通知调用API失败😞\n', err);
           } else {
             if (data.code === 0) {
+              auditSucceeded = true;
               console.log('Qmsg 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`Qmsg 发送通知消息异常 ${data}\n`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -1201,6 +1343,8 @@ function qmsgNotify(text, desp) {
 }
 
 function webhookNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const {
       WEBHOOK_URL,
@@ -1238,31 +1382,50 @@ function webhookNotify(text, desp) {
       '$title',
       encodeURIComponent(text),
     ).replaceAll('$content', encodeURIComponent(desp));
-    httpClient.request(formatUrl, options).then(async (resp) => {
-      const body = await resp.body.text();
-      try {
-        if (resp.statusCode !== 200) {
-          console.log(`自定义发送通知消息失败😞 ${body}\n`);
-        } else {
-          console.log(`自定义发送通知消息成功🎉 ${body}\n`);
+    httpClient
+      .request(formatUrl, options)
+      .then(async (resp) => {
+        const body = await resp.body.text();
+        try {
+          if (resp.statusCode !== 200) {
+            auditFailed = true;
+            console.log(`自定义发送通知消息失败😞 ${body}\n`);
+          } else {
+            auditSucceeded = true;
+            console.log(`自定义发送通知消息成功🎉 ${body}\n`);
+          }
+        } catch (e) {
+          auditFailed = true;
+          $.logErr(e, resp);
+        } finally {
+          resolve(auditSucceeded && !auditFailed);
         }
-      } catch (e) {
-        $.logErr(e, resp);
-      } finally {
-        resolve(body);
-      }
-    });
+      })
+      .catch(() => {
+        console.log('自定义发送通知消息失败');
+        resolve(false);
+      });
   });
 }
 
 function ntfyNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   function encodeRFC2047(text) {
     const encodedBase64 = Buffer.from(text).toString('base64');
     return `=?utf-8?B?${encodedBase64}?=`;
   }
 
   return new Promise((resolve) => {
-    const { NTFY_URL, NTFY_TOPIC, NTFY_PRIORITY, NTFY_TOKEN, NTFY_USERNAME, NTFY_PASSWORD, NTFY_ACTIONS } = push_config;
+    const {
+      NTFY_URL,
+      NTFY_TOPIC,
+      NTFY_PRIORITY,
+      NTFY_TOKEN,
+      NTFY_USERNAME,
+      NTFY_PASSWORD,
+      NTFY_ACTIONS,
+    } = push_config;
     if (NTFY_TOPIC) {
       const options = {
         url: `${NTFY_URL || 'https://ntfy.sh'}/${NTFY_TOPIC}`,
@@ -1277,7 +1440,9 @@ function ntfyNotify(text, desp) {
       if (NTFY_TOKEN) {
         options.headers['Authorization'] = `Bearer ${NTFY_TOKEN}`;
       } else if (NTFY_USERNAME && NTFY_PASSWORD) {
-        options.headers['Authorization'] = `Basic ${Buffer.from(`${NTFY_USERNAME}:${NTFY_PASSWORD}`).toString('base64')}`;
+        options.headers['Authorization'] = `Basic ${Buffer.from(
+          `${NTFY_USERNAME}:${NTFY_PASSWORD}`,
+        ).toString('base64')}`;
       }
       if (NTFY_ACTIONS) {
         options.headers['Actions'] = encodeRFC2047(NTFY_ACTIONS);
@@ -1286,18 +1451,22 @@ function ntfyNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('Ntfy 通知调用API失败😞\n', err);
           } else {
             if (data.id) {
+              auditSucceeded = true;
               console.log('Ntfy 发送通知消息成功🎉\n');
             } else {
+              auditFailed = true;
               console.log(`Ntfy 发送通知消息异常 ${JSON.stringify(data)}`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -1307,6 +1476,8 @@ function ntfyNotify(text, desp) {
 }
 
 function wxPusherNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
   return new Promise((resolve) => {
     const { WXPUSHER_APP_TOKEN, WXPUSHER_TOPIC_IDS, WXPUSHER_UIDS } =
       push_config;
@@ -1314,16 +1485,16 @@ function wxPusherNotify(text, desp) {
       // 处理topic_ids，将分号分隔的字符串转为数组
       const topicIds = WXPUSHER_TOPIC_IDS
         ? WXPUSHER_TOPIC_IDS.split(';')
-          .map((id) => id.trim())
-          .filter((id) => id)
-          .map((id) => parseInt(id))
+            .map((id) => id.trim())
+            .filter((id) => id)
+            .map((id) => parseInt(id))
         : [];
 
       // 处理uids，将分号分隔的字符串转为数组
       const uids = WXPUSHER_UIDS
         ? WXPUSHER_UIDS.split(';')
-          .map((uid) => uid.trim())
-          .filter((uid) => uid)
+            .map((uid) => uid.trim())
+            .filter((uid) => uid)
         : [];
 
       // topic_ids uids 至少有一个
@@ -1356,18 +1527,194 @@ function wxPusherNotify(text, desp) {
       $.post(options, (err, resp, data) => {
         try {
           if (err) {
+            auditFailed = true;
             console.log('wxpusher发送通知消息失败！\n', err);
           } else {
             if (data.code === 1000) {
+              auditSucceeded = true;
               console.log('wxpusher发送通知消息完成！');
             } else {
+              auditFailed = true;
               console.log(`wxpusher发送通知消息异常：${data.msg}`);
             }
           }
         } catch (e) {
+          auditFailed = true;
           $.logErr(e, resp);
         } finally {
-          resolve(data);
+          resolve(auditSucceeded && !auditFailed);
+        }
+      });
+    } else {
+      resolve();
+    }
+  });
+}
+
+function wxPusherSptNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
+  return new Promise((resolve) => {
+    const { WXPUSHER_SPT_LIST } = push_config;
+    if (WXPUSHER_SPT_LIST) {
+      // 处理 SPT，将逗号分隔的字符串转为数组
+      const spts = WXPUSHER_SPT_LIST.split(',')
+        .map((spt) => spt.trim())
+        .filter((spt) => spt);
+
+      if (!spts.length) {
+        console.log('wxpusher SPT 不能为空!!');
+        return resolve();
+      }
+      if (spts.length > 10) {
+        console.log('wxpusher SPT 最多支持 10 个!!');
+        return resolve();
+      }
+
+      const body = {
+        content: `<h1>${text}</h1><br/><div style='white-space: pre-wrap;'>${desp}</div>`,
+        summary: text,
+        contentType: 2,
+        // 单个 SPT 用 spt，多个用 sptList
+        ...(spts.length === 1 ? { spt: spts[0] } : { sptList: spts }),
+      };
+
+      const options = {
+        url: 'https://wxpusher.zjiecode.com/api/send/message/simple-push',
+        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        timeout,
+      };
+
+      $.post(options, (err, resp, data) => {
+        try {
+          if (err) {
+            auditFailed = true;
+            console.log('wxpusher SPT 发送通知消息失败！\n', err);
+          } else {
+            if (data.code === 1000) {
+              auditSucceeded = true;
+              console.log('wxpusher SPT 发送通知消息完成！');
+            } else {
+              auditFailed = true;
+              console.log(`wxpusher SPT 发送通知消息异常：${data.msg}`);
+            }
+          }
+        } catch (e) {
+          auditFailed = true;
+          $.logErr(e, resp);
+        } finally {
+          resolve(auditSucceeded && !auditFailed);
+        }
+      });
+    } else {
+      resolve();
+    }
+  });
+}
+
+function wpushNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
+  return new Promise((resolve) => {
+    const { WPUSH_APIKEY, WPUSH_CHANNEL, WPUSH_TOPIC_CODE } = push_config;
+    if (WPUSH_APIKEY) {
+      const body = {
+        apikey: `${WPUSH_APIKEY}`,
+        title: `${text}`,
+        content: `${desp}`,
+        channel: `${WPUSH_CHANNEL || 'wechat'}`,
+      };
+      if (WPUSH_TOPIC_CODE) {
+        body.topic_code = WPUSH_TOPIC_CODE;
+      }
+      const options = {
+        url: `https://api.wpush.cn/api/v1/send`,
+        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        timeout,
+      };
+      $.post(options, (err, resp, data) => {
+        try {
+          if (err) {
+            auditFailed = true;
+            console.log('WPUSH 发送通知消息失败！\n', err);
+          } else {
+            if (data.code === 0) {
+              auditSucceeded = true;
+              console.log('WPUSH 发送通知消息成功！');
+            } else {
+              auditFailed = true;
+              console.log(
+                `WPUSH 发送通知消息异常：${
+                  data.message || JSON.stringify(data)
+                }`,
+              );
+            }
+          }
+        } catch (e) {
+          auditFailed = true;
+          $.logErr(e, resp);
+        } finally {
+          resolve(auditSucceeded && !auditFailed);
+        }
+      });
+    } else {
+      resolve();
+    }
+  });
+}
+
+function openiLinkNotify(text, desp) {
+  let auditSucceeded = false;
+  let auditFailed = false;
+  return new Promise((resolve) => {
+    const { OPENILINK_APP_TOKEN, OPENILINK_HUB_URL, OPENILINK_CONTEXT_TOKEN } =
+      push_config;
+    if (OPENILINK_APP_TOKEN) {
+      const baseUrl = OPENILINK_HUB_URL
+        ? OPENILINK_HUB_URL.replace(/\/$/, '')
+        : 'https://hub.openilink.com';
+      const body = {
+        type: 'text',
+        content: `${text}\n\n${desp}`,
+      };
+      if (OPENILINK_CONTEXT_TOKEN) {
+        body.context_token = OPENILINK_CONTEXT_TOKEN;
+      }
+      const options = {
+        url: `${baseUrl}/bot/v1/message/send`,
+        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${OPENILINK_APP_TOKEN}`,
+        },
+        timeout,
+      };
+
+      $.post(options, (err, resp, data) => {
+        try {
+          if (err) {
+            auditFailed = true;
+            console.log('OpeniLink 发送通知消息失败！\n', err);
+          } else {
+            if (data.ok) {
+              auditSucceeded = true;
+              console.log('OpeniLink 发送通知消息成功！');
+            } else {
+              auditFailed = true;
+              console.log(`OpeniLink 发送通知消息异常：${data.error}`);
+            }
+          }
+        } catch (e) {
+          auditFailed = true;
+          $.logErr(e, resp);
+        } finally {
+          resolve(auditSucceeded && !auditFailed);
         }
       });
     } else {
@@ -1411,17 +1758,17 @@ function parseHeaders(headers) {
   let i;
 
   headers &&
-  headers.split('\n').forEach(function parser(line) {
-    i = line.indexOf(':');
-    key = line.substring(0, i).trim().toLowerCase();
-    val = line.substring(i + 1).trim();
+    headers.split('\n').forEach(function parser(line) {
+      i = line.indexOf(':');
+      key = line.substring(0, i).trim().toLowerCase();
+      val = line.substring(i + 1).trim();
 
-    if (!key) {
-      return;
-    }
+      if (!key) {
+        return;
+      }
 
-    parsed[key] = parsed[key] ? parsed[key] + ', ' + val : val;
-  });
+      parsed[key] = parsed[key] ? parsed[key] + ', ' + val : val;
+    });
 
   return parsed;
 }
@@ -1462,6 +1809,41 @@ function formatBodyFun(contentType, body) {
   return {};
 }
 
+async function auditNotification(channel, title, content, send) {
+  let result;
+  try {
+    result = await send();
+  } catch (error) {
+    await reportNotification(channel, title, content, false);
+    throw error;
+  }
+  // Unconfigured channels do not create audit entries.
+  if (typeof result === 'boolean')
+    await reportNotification(channel, title, content, result);
+  return result;
+}
+
+async function reportNotification(channel, title, content, success) {
+  if (!process.env.QL_DIR) return;
+  try {
+    const path = require('node:path');
+    const report = require(path.join(
+      process.env.QL_DIR,
+      'shell/preload/notificationAudit.js',
+    ));
+    await report({
+      title: String(title || '').slice(0, 512),
+      content: String(content || '').slice(0, 8192),
+      success,
+      notifyType: channel,
+      scriptName: path.basename(process.argv[1] || ''),
+      taskId: process.env.ID || '',
+    });
+  } catch (_) {
+    // Older/offline panels must not prevent script notification delivery.
+  }
+}
+
 /**
  * sendNotify 推送通知功能
  * @param text 通知头
@@ -1479,33 +1861,46 @@ async function sendNotify(text, desp, params = {}) {
     }
   }
 
-  if (push_config.HITOKOTO !== 'false') {
+  if (![false, 'false'].includes(push_config.HITOKOTO)) {
     desp += '\n\n' + (await one());
   }
 
   await Promise.all([
-    serverNotify(text, desp), // 微信server酱
-    pushPlusNotify(text, desp), // pushplus
-    wePlusBotNotify(text, desp), // 微加机器人
-    barkNotify(text, desp, params), // iOS Bark APP
-    tgBotNotify(text, desp), // telegram 机器人
-    ddBotNotify(text, desp), // 钉钉机器人
-    qywxBotNotify(text, desp), // 企业微信机器人
-    qywxamNotify(text, desp), // 企业微信应用消息推送
-    iGotNotify(text, desp, params), // iGot
-    gobotNotify(text, desp), // go-cqhttp
-    gotifyNotify(text, desp), // gotify
-    chatNotify(text, desp), // synolog chat
-    pushDeerNotify(text, desp), // PushDeer
-    aibotkNotify(text, desp), // 智能微秘书
-    fsBotNotify(text, desp), // 飞书机器人
-    smtpNotify(text, desp), // SMTP 邮件
-    pushMeNotify(text, desp, params), // PushMe
-    chronocatNotify(text, desp), // Chronocat
-    webhookNotify(text, desp), // 自定义通知
-    qmsgNotify(text, desp), // 自定义通知
-    ntfyNotify(text, desp), // Ntfy
-    wxPusherNotify(text, desp), // wxpusher
+    auditNotification('server', text, desp, () => serverNotify(text, desp)), // 微信server酱
+    auditNotification('pushPlus', text, desp, () => pushPlusNotify(text, desp)), // pushplus
+    auditNotification('wePlusBot', text, desp, () =>
+      wePlusBotNotify(text, desp),
+    ), // 微加机器人
+    auditNotification('bark', text, desp, () => barkNotify(text, desp, params)), // iOS Bark APP
+    auditNotification('tgBot', text, desp, () => tgBotNotify(text, desp)), // telegram 机器人
+    auditNotification('ddBot', text, desp, () => ddBotNotify(text, desp)), // 钉钉机器人
+    auditNotification('qywxBot', text, desp, () => qywxBotNotify(text, desp)), // 企业微信机器人
+    auditNotification('qywxam', text, desp, () => qywxamNotify(text, desp)), // 企业微信应用消息推送
+    auditNotification('iGot', text, desp, () => iGotNotify(text, desp, params)), // iGot
+    auditNotification('gobot', text, desp, () => gobotNotify(text, desp)), // go-cqhttp
+    auditNotification('gotify', text, desp, () => gotifyNotify(text, desp)), // gotify
+    auditNotification('chat', text, desp, () => chatNotify(text, desp)), // synology chat
+    auditNotification('pushDeer', text, desp, () => pushDeerNotify(text, desp)), // PushDeer
+    auditNotification('aibotk', text, desp, () => aibotkNotify(text, desp)), // 智能微秘书
+    auditNotification('fsBot', text, desp, () => fsBotNotify(text, desp)), // 飞书机器人
+    auditNotification('smtp', text, desp, () => smtpNotify(text, desp)), // SMTP 邮件
+    auditNotification('pushMe', text, desp, () =>
+      pushMeNotify(text, desp, params),
+    ), // PushMe
+    auditNotification('chronocat', text, desp, () =>
+      chronocatNotify(text, desp),
+    ), // Chronocat
+    auditNotification('webhook', text, desp, () => webhookNotify(text, desp)), // 自定义通知
+    auditNotification('qmsg', text, desp, () => qmsgNotify(text, desp)), // 自定义通知
+    auditNotification('ntfy', text, desp, () => ntfyNotify(text, desp)), // Ntfy
+    auditNotification('wxPusher', text, desp, () => wxPusherNotify(text, desp)), // wxpusher
+    auditNotification('wxPusherSpt', text, desp, () =>
+      wxPusherSptNotify(text, desp),
+    ), // wxpusher SPT
+    auditNotification('openiLink', text, desp, () =>
+      openiLinkNotify(text, desp),
+    ), // OpeniLink
+    auditNotification('wpush', text, desp, () => wpushNotify(text, desp)), // WPUSH
   ]);
 }
 
